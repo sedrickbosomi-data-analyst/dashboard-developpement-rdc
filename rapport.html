@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Analyse du Programme de Developpement en RDC</title>
+<style>
+  :root {
+    --surface: #fcfcfb; --page: #f9f9f7; --ink: #0b0b0b; --ink2: #52514e;
+    --muted: #898781; --grid: #e1e0d9; --blue: #2a78d6; --critical: #d03b3b;
+    --good: #0ca30c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page); color: var(--ink); margin: 0; line-height: 1.55;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--grid); padding-bottom: 24px; margin-bottom: 32px; }
+  h1 { font-size: 1.8rem; margin: 0 0 6px; }
+  .subtitle { color: var(--ink2); font-size: 1.05rem; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 0.85rem; }
+  h2 { font-size: 1.3rem; margin-top: 48px; border-left: 4px solid var(--blue); padding-left: 12px; }
+  h3 { font-size: 1.05rem; color: var(--ink2); margin-top: 28px; }
+  p { color: var(--ink2); }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; background: var(--surface); }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--grid); font-size: 0.92rem; }
+  th { color: var(--ink2); font-weight: 600; background: #f2f1ee; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin: 20px 0; }
+  .kpi { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: .03em; }
+  .kpi .value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+  figure { margin: 20px 0; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid var(--grid); border-radius: 6px; }
+  figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+  .callout { background: #eef4fc; border-left: 4px solid var(--blue); padding: 14px 18px; border-radius: 0 6px 6px 0; margin: 18px 0; }
+  .callout.warn { background: #fdeceb; border-left-color: var(--critical); }
+  ol li, ul li { color: var(--ink2); margin-bottom: 8px; }
+  code { background: #f2f1ee; padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  pre { background: #1a1a19; color: #fff; padding: 12px 16px; border-radius: 6px; overflow-x: auto; }
+  .toc { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 16px 20px; }
+  .toc a { color: var(--blue); text-decoration: none; font-size: 0.92rem; }
+  .toc li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Analyse du Programme de Developpement en RDC</h1>
+  <p class="subtitle">De la donnee brute au dashboard : rapport d'analyse</p>
+  <p class="meta">Analyste Junior — Programme de Developpement, RDC · 23 juillet 2026</p>
+</header>
+
+<nav class="toc">
+  <strong>Sommaire</strong>
+  <ol>
+    <li><a href="#contexte">Contexte</a></li>
+    <li><a href="#qualite">Qualite des donnees</a></li>
+    <li><a href="#transformation">Transformation</a></li>
+    <li><a href="#business">Analyse business</a></li>
+    <li><a href="#stats">Statistiques descriptives et tests</a></li>
+    <li><a href="#dashboard">Dashboard interactif</a></li>
+    <li><a href="#recommandations">Recommandations</a></li>
+  </ol>
+</nav>
+
+<h2 id="contexte">1. Contexte</h2>
+<p>Ce rapport documente l'analyse complete du dataset de suivi du programme de
+developpement en Republique Democratique du Congo (<code>Dataset_Developpement_RDC.csv</code>),
+selon le workflow standard d'un data analyst : import &rarr; exploration &rarr; nettoyage
+&rarr; transformation &rarr; analyse business &rarr; visualisation &rarr; statistiques
+&rarr; dashboard &rarr; reporting &rarr; recommandations.</p>
+<p>Le dataset couvre <strong>11 000 projets</strong> repartis sur <strong>10 provinces</strong>,
+<strong>6 secteurs</strong> d'intervention, <strong>6 bailleurs de fonds</strong> et
+<strong>120 partenaires locaux (ONG)</strong>, sur la periode janvier 2023 a juin 2025.</p>
+
+<h2 id="qualite">2. Qualite des donnees</h2>
+<p>Un controle qualite approfondi a ete mene (formats, doublons, espaces, casse,
+valeurs aberrantes IQR, coherence inter-colonnes). <strong>Aucun probleme n'a ete detecte</strong> :</p>
+<table>
+<tr><th>Controle</th><th>Resultat</th></tr>
+<tr><td>Valeurs manquantes</td><td>0 sur 187 000 cellules</td></tr>
+<tr><td>Doublons (ID_Projet ou lignes completes)</td><td>0</td></tr>
+<tr><td>Fautes de frappe / incoherences de casse</td><td>0 (categories 100% conformes)</td></tr>
+<tr><td>Dates hors format ISO</td><td>0</td></tr>
+<tr><td>Valeurs negatives</td><td>0</td></tr>
+<tr><td>Outliers (methode IQR)</td><td>0 sur les 10 variables numeriques</td></tr>
+<tr><td>Cohesion Femmes+Hommes = Beneficiaires</td><td>100% des lignes</td></tr>
+<tr><td>Cohesion Menages_Assistes &le; Menages_Cibles</td><td>100% des lignes</td></tr>
+</table>
+<div class="callout warn">
+<strong>Conclusion qualite :</strong> le dataset est fiable a l'usage, mais sa propriete
+statistique (voir section 5) indique une origine simulee plutot qu'une collecte de terrain reelle.
+</div>
+
+<h2 id="transformation">3. Transformation</h2>
+<p>16 variables ont ete derivees des colonnes d'origine pour enrichir l'analyse : periode
+(annee, mois, trimestre, jour), taux de feminisation, taux de couverture des menages,
+cout par beneficiaire, categories de performance (execution, satisfaction, incidents),
+et un indicateur composite <strong>projet a risque</strong> (incidents &gt; 10 OU taux d'execution &lt; 50%).</p>
+
+<h2 id="business">4. Analyse business</h2>
+<h3>KPI globaux du programme</h3>
+<div class="kpi-grid">
+  <div class="kpi"><div class="label">Budget total</div><div class="value">$2.78 Md</div></div>
+  <div class="kpi"><div class="label">Beneficiaires cumules</div><div class="value">55.8 M</div></div>
+  <div class="kpi"><div class="label">Taux d'execution moyen</div><div class="value">67.4%</div></div>
+  <div class="kpi"><div class="label">Satisfaction moyenne</div><div class="value">3.75/5</div></div>
+  <div class="kpi"><div class="label">Couverture menages</div><div class="value">75.0%</div></div>
+  <div class="kpi"><div class="label">Projets a risque</div><div class="value">47.4%</div></div>
+</div>
+
+<h3>Evolution mensuelle du budget</h3>
+<figure><img src="figures/01_evolution_budget.png" alt="Evolution mensuelle du budget"></figure>
+<p>Le volume d'activite est stable sur toute la periode (~350-400 projets/mois), sans
+tendance haussiere ou baissiere marquee — la chute de juin 2025 correspond a un mois
+partiel (donnees arretees au 19/06/2025).</p>
+
+<h3>Budget par secteur</h3>
+<figure><img src="figures/02_budget_secteur.png" alt="Budget par secteur"></figure>
+<p>Les 6 secteurs recoivent un financement quasi identique (444M–475M USD chacun),
+sans priorisation budgetaire visible entre eux.</p>
+
+<h3>Taux d'execution par bailleur</h3>
+<figure><img src="figures/03_execution_bailleur.png" alt="Taux d'execution par bailleur"></figure>
+
+<h3>Statuts de projet par secteur</h3>
+<figure><img src="figures/04_statuts_secteur.png" alt="Statuts de projet par secteur"></figure>
+
+<h3>Partenaires locaux les plus a risque</h3>
+<figure><img src="figures/05_top_ong_risque.png" alt="Top 10 ONG a risque"></figure>
+<p>Les 10 ONG les plus a risque affichent 55–60% de projets a risque contre 47.4% en
+moyenne programme — un ecart qui semble notable en premiere lecture, mais qu'il
+convient de nuancer (voir section 5).</p>
+
+<h2 id="stats">5. Statistiques descriptives et tests</h2>
+<h3>Distribution du score de satisfaction</h3>
+<figure><img src="figures/06_distribution_satisfaction.png" alt="Distribution du score de satisfaction"></figure>
+<p>La distribution est quasi plate (aplatissement proche de -1.2 pour la plupart des
+variables numeriques), signe caracteristique d'un tirage uniforme plutot que d'un
+phenomene de terrain reel (qui produirait typiquement une distribution en cloche).</p>
+
+<h3>Tests d'hypothese : les differences entre groupes sont-elles reelles ?</h3>
+<table>
+<tr><th>Test statistique</th><th>p-value</th></tr>
+<tr><td>ANOVA Taux_execution ~ Province</td><td class="num">0.676</td></tr>
+<tr><td>ANOVA Taux_execution ~ Secteur</td><td class="num">0.620</td></tr>
+<tr><td>ANOVA Taux_execution ~ Bailleur</td><td class="num">0.688</td></tr>
+<tr><td>ANOVA Score_satisfaction ~ Secteur</td><td class="num">0.896</td></tr>
+<tr><td>Chi2 Statut x Secteur</td><td class="num">0.678</td></tr>
+<tr><td>Chi2 Statut x Bailleur</td><td class="num">0.906</td></tr>
+</table>
+<div class="callout">
+<strong>Tous les p-values sont largement superieurs a 0.05.</strong> Cela signifie que
+les ecarts observes entre provinces, secteurs, bailleurs et statuts dans l'analyse
+business (section 4) ne sont <strong>pas statistiquement significatifs</strong> : ce
+sont des fluctuations d'echantillonnage, pas de vrais effets de performance differenciee.
+</div>
+<p>Cette conclusion s'etend tres probablement au classement des ONG partenaires
+(figure 5) : avec ~80–113 projets par ONG et un ecart-type binomial attendu d'environ
+5–6 points de pourcentage sur un taux de ~50%, un ecart de 55–60% vs 47% releve
+davantage du bruit d'echantillonnage que d'une sous-performance averee — une
+verification par test formel (ex. test de proportion ONG par ONG vs moyenne
+programme) est recommandee avant toute decision.</p>
+
+<h3>Matrice de correlation</h3>
+<p>En dehors de la relation logique Menages_Cibles &harr; Menages_Assistes (r = 0.93,
+l'un decoule de l'autre), aucune paire de variables numeriques ne presente de
+correlation superieure a 0.02 en valeur absolue.</p>
+
+<h2 id="dashboard">6. Dashboard interactif</h2>
+<p>Un dashboard Shiny (<code>app.R</code>) a ete developpe pour l'exploration interactive
+des donnees : filtres par province/secteur/bailleur/statut/periode, KPI en temps reel,
+4 graphiques dynamiques et table de donnees filtrable. Lancement local :</p>
+<pre>shiny::runApp("app.R")</pre>
+
+<h2 id="recommandations">7. Recommandations</h2>
+<ol>
+<li><strong>Verifier l'origine des donnees avant toute decision strategique.</strong>
+Les tests statistiques (section 5) indiquent un jeu de donnees a faible signal,
+probablement simule. Avant d'orienter des ressources reelles sur cette base, confirmer
+aupres du ministere/bailleurs si ces donnees refletent une collecte de terrain
+authentique ou un jeu d'entrainement.</li>
+<li><strong>Ne pas reallouer les budgets entre secteurs ou provinces sur la base des
+ecarts actuels</strong> — ils ne sont pas significatifs. Une reallocation basee sur du
+bruit statistique gaspillerait des ressources sans gain reel.</li>
+<li><strong>Approfondir le cas des ONG a risque eleve</strong> (figure 5) avec un test
+de proportion individuel (et un suivi qualitatif direct) avant de suspendre ou
+penaliser un partenaire, le classement actuel pouvant relever de la variance
+d'echantillonnage plutot que d'une sous-performance reelle.</li>
+<li><strong>Maintenir le dashboard Shiny en usage courant</strong> pour le suivi mensuel
+des KPI (budget engage, taux d'execution, couverture des menages, incidents), avec
+alerte automatique si un ecart devient statistiquement significatif.</li>
+<li><strong>Standardiser la collecte future</strong> sur le meme schema de colonnes
+(deja propre ici) pour permettre des comparaisons annee sur annee robustes des que des
+donnees de terrain reelles seront disponibles.</li>
+</ol>
+
+</div>
+</body>
+</html>

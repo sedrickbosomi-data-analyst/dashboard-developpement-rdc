@@ -1,0 +1,183 @@
+---
+title: "Analyse du Programme de Developpement en RDC"
+subtitle: "De la donnee brute au dashboard : rapport d'analyse"
+author: "Analyste Junior - Programme de Developpement, RDC"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    df_print: kable
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(tidyverse)
+library(knitr)
+df <- read_csv("Dataset_Clean.csv", show_col_types = FALSE)
+```
+
+## 1. Contexte
+
+Ce rapport documente l'analyse complete du dataset de suivi du programme de
+developpement en Republique Democratique du Congo (`Dataset_Developpement_RDC.csv`),
+selon le workflow standard d'un data analyst : **import -> exploration -> nettoyage
+-> transformation -> analyse business -> visualisation -> statistiques -> dashboard
+-> reporting -> recommandations**.
+
+Le dataset couvre **`r nrow(df)` projets** repartis sur **10 provinces**, **6 secteurs**
+d'intervention, **6 bailleurs de fonds** et **120 partenaires locaux (ONG)**, sur la
+periode `r format(min(df$date_activite), "%B %Y")` a `r format(max(df$date_activite), "%B %Y")`.
+
+## 2. Qualite des donnees
+
+Un controle qualite approfondi a ete mene (formats, doublons, espaces, casse,
+valeurs aberrantes IQR, coherence inter-colonnes). **Aucun probleme n'a ete detecte** :
+
+| Controle | Resultat |
+|---|---|
+| Valeurs manquantes | 0 sur `r nrow(df)*17` cellules |
+| Doublons (ID_Projet ou lignes completes) | 0 |
+| Fautes de frappe / incoherences de casse | 0 (10 provinces, 6 secteurs, 6 bailleurs, 4 statuts - tous conformes) |
+| Dates hors format ISO | 0 |
+| Valeurs negatives | 0 |
+| Outliers (methode IQR) | 0 sur les 10 variables numeriques |
+| Cohesion Femmes+Hommes = Beneficiaires | 100% des lignes |
+| Cohesion Menages_Assistes <= Menages_Cibles | 100% des lignes |
+
+**Conclusion qualite** : le dataset est fiable a l'usage, mais sa propriete
+statistique (voir section 5) indique une origine simulee plutot qu'une collecte
+de terrain reelle.
+
+## 3. Transformation
+
+`r ncol(df) - 17` variables ont ete derivees des colonnes d'origine pour enrichir
+l'analyse : periode (annee, mois, trimestre, jour), taux de feminisation, taux de
+couverture des menages, cout par beneficiaire, categories de performance
+(execution, satisfaction, incidents), et un indicateur composite **projet a risque**
+(incidents > 10 OU taux d'execution < 50%).
+
+## 4. Analyse business
+
+### KPI globaux du programme
+
+```{r kpis}
+tibble(
+  Indicateur = c("Budget total engage", "Beneficiaires cumules", "Taux d'execution moyen",
+                 "Satisfaction moyenne", "Couverture des menages cibles", "Projets a risque"),
+  Valeur = c(scales::dollar(sum(df$budget_usd)),
+             format(sum(df$beneficiaires), big.mark = " "),
+             paste0(round(mean(df$taux_execution), 1), "%"),
+             paste0(round(mean(df$score_satisfaction), 2), "/5"),
+             paste0(round(mean(df$taux_couverture_pct), 1), "%"),
+             paste0(round(mean(df$projet_a_risque) * 100, 1), "%"))
+) |> kable()
+```
+
+### Evolution mensuelle du budget
+
+![](figures/01_evolution_budget.png)
+
+Le volume d'activite est stable sur toute la periode (~350-400 projets/mois),
+sans tendance haussiere ou baissiere marquee -- la chute de juin 2025 correspond
+a un mois partiel (donnees arretees au 19/06/2025).
+
+### Budget par secteur
+
+![](figures/02_budget_secteur.png)
+
+Les 6 secteurs recoivent un financement quasi identique (444M-475M USD chacun),
+sans priorisation budgetaire visible entre eux.
+
+### Taux d'execution par bailleur
+
+![](figures/03_execution_bailleur.png)
+
+### Statuts de projet par secteur
+
+![](figures/04_statuts_secteur.png)
+
+### Partenaires locaux les plus a risque
+
+![](figures/05_top_ong_risque.png)
+
+Les 10 ONG les plus a risque affichent 55-60% de projets a risque contre 47.4%
+en moyenne programme -- un ecart qui semble notable en premiere lecture, mais
+qu'il convient de nuancer (voir section 5).
+
+## 5. Statistiques descriptives et tests
+
+### Distribution du score de satisfaction
+
+![](figures/06_distribution_satisfaction.png)
+
+La distribution est quasi plate (platykurtique, aplatissement proche de -1.2
+pour la plupart des variables numeriques), signe caracteristique d'un tirage
+uniforme plutot que d'un phenomene de terrain reel (qui produirait typiquement
+une distribution en cloche).
+
+### Tests d'hypothese : les differences entre groupes sont-elles reelles ?
+
+```{r anova, results='asis'}
+tests <- tribble(
+  ~Test, ~`p-value`,
+  "ANOVA Taux_execution ~ Province", round(summary(aov(taux_execution ~ province, df))[[1]][["Pr(>F)"]][1], 3),
+  "ANOVA Taux_execution ~ Secteur", round(summary(aov(taux_execution ~ secteur, df))[[1]][["Pr(>F)"]][1], 3),
+  "ANOVA Taux_execution ~ Bailleur", round(summary(aov(taux_execution ~ bailleur, df))[[1]][["Pr(>F)"]][1], 3),
+  "ANOVA Score_satisfaction ~ Secteur", round(summary(aov(score_satisfaction ~ secteur, df))[[1]][["Pr(>F)"]][1], 3),
+  "Chi2 Statut x Secteur", round(chisq.test(table(df$statut, df$secteur))$p.value, 3),
+  "Chi2 Statut x Bailleur", round(chisq.test(table(df$statut, df$bailleur))$p.value, 3)
+)
+kable(tests, col.names = c("Test statistique", "p-value"))
+```
+
+**Tous les p-values sont largement superieurs a 0.05.** Cela signifie que les
+ecarts observes entre provinces, secteurs, bailleurs et statuts dans l'analyse
+business (section 4) ne sont **pas statistiquement significatifs** : ce sont des
+fluctuations d'echantillonnage, pas de vrais effets de performance differenciee.
+
+Cette conclusion s'etend tres probablement au classement des ONG partenaires
+(Q4/figure 5) : avec ~80-113 projets par ONG et un ecart-type binomial attendu
+d'environ 5-6 points de pourcentage sur un taux de ~50%, un ecart de 55-60% vs
+47% releve davantage du bruit d'echantillonnage que d'une sous-performance
+averee -- une verification par test formel (ex. test de proportion ONG par ONG
+vs moyenne programme) est recommandee avant toute decision.
+
+### Matrice de correlation
+
+En dehors de la relation logique Menages_Cibles <-> Menages_Assistes (r = 0.93,
+un decoule de l'autre), aucune paire de variables numeriques ne presente de
+correlation superieure a 0.02 en valeur absolue.
+
+## 6. Dashboard interactif
+
+Un dashboard Shiny (`app.R`) a ete developpe pour l'exploration interactive des
+donnees : filtres par province/secteur/bailleur/statut/periode, KPI en temps
+reel, 4 graphiques dynamiques et table de donnees filtrable. Lancement local :
+
+```r
+shiny::runApp("app.R")
+```
+
+## 7. Recommandations
+
+1. **Verifier l'origine des donnees avant toute decision strategique.** Les
+   tests statistiques (section 5) indiquent un jeu de donnees a faible signal,
+   probablement simule. Avant d'orienter des ressources reelles sur cette base,
+   confirmer aupres du ministere/bailleurs si ces donnees refletent une collecte
+   de terrain authentique ou un jeu d'entrainement.
+2. **Ne pas reallouer les budgets entre secteurs ou provinces sur la base des
+   ecarts actuels** -- ils ne sont pas significatifs. Une reallocation basee sur
+   du bruit statistique gaspillerait des ressources sans gain reel.
+3. **Approfondir le cas des ONG a risque eleve (figure 5)** avec un test de
+   proportion individuel (et un suivi qualitatif direct) avant de suspendre ou
+   penaliser un partenaire, le classement actuel pouvant relever de la variance
+   d'echantillonnage plutot que d'une sous-performance reelle.
+4. **Maintenir le dashboard Shiny en usage courant** pour le suivi mensuel des
+   KPI (budget engage, taux d'execution, couverture des menages, incidents),
+   avec alerte automatique si un ecart devient statistiquement significatif.
+5. **Standardiser la collecte future** sur le meme schema de colonnes (deja
+   propre ici) pour permettre des comparaisons annee sur annee robustes des que
+   des donnees de terrain reelles seront disponibles.

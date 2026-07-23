@@ -1,0 +1,10 @@
+name: Dashboard_Developpement_RDC
+title: Suivi Programme Developpement RDC
+username: sedrickbosomi-data-analyst
+account: sedrickbosomi-data-analyst
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 17635612
+bundleId: 12309653
+url: https://sedrickbosomi-data-analyst.shinyapps.io/Dashboard_Developpement_RDC/
+version: 1
